@@ -45,3 +45,10 @@
 0.6.1 raeva-x86_64-pc-windows-msvc.zip dda82d594228922c75cd4e2cc3eb981dad7b4228b77db29faabe7500e15533da
 0.6.1 raeva-x86_64-unknown-linux-gnu.tar.gz baff0732b68670f021e1a41129d9546d06f4ce9cbea3f09d88d7cde920390431
 0.6.1 raeva-x86_64-unknown-linux-musl.tar.gz 64b686659fb35029218aade72bfef3884436f8b7efff992625c7b898039597ea
+0.7.0 raeva-aarch64-apple-darwin.tar.gz ec68fd5d155d673bd3bbc511db293ca986cb58f97bc431193155ddff67934183
+0.7.0 raeva-aarch64-unknown-linux-gnu.tar.gz 83d6b2550bf7238ddcae477db96514787578f1755269f84ff275202eebedc9f7
+0.7.0 raeva-aarch64-unknown-linux-musl.tar.gz 59ff83609a904847b06483e7e609810d1271407c89ef7258971ab3ad23666d9f
+0.7.0 raeva-x86_64-apple-darwin.tar.gz 03b7934f4557ee74742db99ad944c0dcb135f8687fc1276a3ca6f15f01c861cb
+0.7.0 raeva-x86_64-pc-windows-msvc.zip 0eed2dcda0917fa6616fd03c8c11caec5d55d9f7a947e87ae0a300f811b1923b
+0.7.0 raeva-x86_64-unknown-linux-gnu.tar.gz 06b38498657a450621ddaa3cfb592b66c3e7ca45035d31e18d2ffa1bdc53c27a
+0.7.0 raeva-x86_64-unknown-linux-musl.tar.gz 1b42de30564720bcec648aacb7f6c0f98b4deb4ff432d0690c6610efefeb8e4e

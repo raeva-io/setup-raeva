@@ -79,7 +79,7 @@ jobs:
       # Dependabot secrets, as in private.yml (README, "Bot pull requests").
       - uses: raeva-io/setup-raeva@ff53a748781325a8a1276d5f4049d8d3f8b89617 # v1.0.5
         with:
-          version: 0.6.1
+          version: 0.7.0
           relock: true
           working-directory: ${{ matrix.root }}
       - id: diff

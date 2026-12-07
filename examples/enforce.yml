@@ -1,7 +1,8 @@
 # .github/workflows/enforce.yml: build with Maven from the locked artifacts
-# only. raeva.lock holds no build plugins, so one online Maven run fills a
-# separate local repository with them, and the offline build reads it as a
-# tail. Maven Trusted Checksums fail any file whose bytes differ from its pin.
+# only. Without [plugins] lock = true in raeva.toml, raeva.lock holds no
+# build plugins, so one online Maven run fills a separate local repository
+# with them, and the offline build reads it as a tail. Maven Trusted
+# Checksums fail any file whose bytes differ from its pin.
 #
 # For a dependency graph with exact versions only: no version range or
 # SNAPSHOT in the project's POMs, their parents and BOMs, or any transitive
@@ -35,7 +36,7 @@ jobs:
           java-version: "21" # a JDK listed in [lock] jdks, or the JDK the lock was written with
       - uses: raeva-io/setup-raeva@ff53a748781325a8a1276d5f4049d8d3f8b89617 # v1.0.5
         with:
-          version: 0.6.1
+          version: 0.7.0
           check: true
       - name: Export the locked artifacts and their checksums
         run: |

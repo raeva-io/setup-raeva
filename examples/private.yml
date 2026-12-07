@@ -44,7 +44,7 @@ jobs:
           server-username-env-var: REPO_USER
           server-password-env-var: REPO_TOKEN
           settings-path: ${{ runner.temp }}
-      - uses: raeva-io/setup-raeva@ff53a748781325a8a1276d5f4049d8d3f8b89617 # v1.0.5
+      - uses: raeva-io/setup-raeva@afdd31652c05831b5a105ce8f8ee3d8597e92a94 # v1.0.6
         with:
           version: 0.7.0
           check: true
@@ -59,7 +59,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: raeva-io/setup-raeva@ff53a748781325a8a1276d5f4049d8d3f8b89617 # v1.0.5
+      - uses: raeva-io/setup-raeva@afdd31652c05831b5a105ce8f8ee3d8597e92a94 # v1.0.6
         with:
           version: 0.7.0
           cache: false

@@ -77,7 +77,7 @@ jobs:
           java-version: "21" # a JDK listed in [lock] jdks, or the JDK the lock was written with
       # A private Maven repository needs its credentials here too, from
       # Dependabot secrets, as in private.yml (README, "Bot pull requests").
-      - uses: raeva-io/setup-raeva@ff53a748781325a8a1276d5f4049d8d3f8b89617 # v1.0.5
+      - uses: raeva-io/setup-raeva@afdd31652c05831b5a105ce8f8ee3d8597e92a94 # v1.0.6
         with:
           version: 0.7.0
           relock: true

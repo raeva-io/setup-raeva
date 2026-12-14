@@ -8,7 +8,7 @@ branding:
 inputs:
   version:
     description: >-
-      The raeva version to install, such as 0.7.0. Use an exact version so a
+      The raeva version to install, such as 0.8.0. Use an exact version so a
       CLI upgrade is a reviewed change; 'latest' resolves the newest release
       at run time.
     required: true
@@ -74,8 +74,9 @@ inputs:
   relock:
     description: >-
       Run `raeva sync` for every platform the lock records (or the platforms
-      input), for a workflow that commits the result. Linux and macOS only.
-      The action never commits or pushes.
+      input), using `--no-build` with Raeva 0.8 or newer, for a workflow that
+      commits the result. Linux and macOS only. The action never commits or
+      pushes.
     default: "false"
   lock-diff:
     description: >-
@@ -235,6 +236,7 @@ runs:
         "$GITHUB_ACTION_PATH/scripts/check.sh" relock
       env:
         RAEVA_BIN: ${{ steps.unix.outputs.raeva }}
+        RAEVA_VERSION: ${{ steps.unix.outputs.version }}
         INPUT_WORKING_DIRECTORY: ${{ inputs.working-directory }}
         INPUT_PLATFORMS: ${{ inputs.platforms }}
         INPUT_SETTINGS: ${{ inputs.settings }}
@@ -247,6 +249,7 @@ runs:
       run: '"$GITHUB_ACTION_PATH/scripts/check.sh" scan'
       env:
         RAEVA_BIN: ${{ steps.unix.outputs.raeva }}
+        RAEVA_VERSION: ${{ steps.unix.outputs.version }}
         INPUT_WORKING_DIRECTORY: ${{ inputs.working-directory }}
         INPUT_CHECK: ${{ inputs.check }}
         INPUT_CHECK_MODE: ${{ inputs.check-mode }}
@@ -269,6 +272,7 @@ runs:
       run: '& "$env:GITHUB_ACTION_PATH/scripts/check.ps1" scan; exit $LASTEXITCODE'
       env:
         RAEVA_BIN: ${{ steps.windows.outputs.raeva }}
+        RAEVA_VERSION: ${{ steps.windows.outputs.version }}
         INPUT_WORKING_DIRECTORY: ${{ inputs.working-directory }}
         INPUT_CHECK: ${{ inputs.check }}
         INPUT_CHECK_MODE: ${{ inputs.check-mode }}

@@ -68,7 +68,7 @@ jobs:
           java-version: "21" # a JDK listed in [lock] jdks, or the JDK the lock was written with
       - uses: raeva-io/setup-raeva@afdd31652c05831b5a105ce8f8ee3d8597e92a94 # v1.0.6
         with:
-          version: 0.7.0
+          version: 0.8.0
           check: true
           check-mode: report-only
 ```
@@ -94,15 +94,16 @@ requests").
 The examples pin this action by commit SHA. Its releases are immutable, so
 `@v1.0.6` names the same commit. Dependabot and Renovate update either form.
 
-Set `version` to an exact raeva release, 0.5.0 or newer, the one your
-developers use. A lock written by a newer raeva can use a schema that an older
-one refuses; the check then fails and asks you to raise `version`. A newer
-raeva also refuses a lock of an older schema (exit 3, `LOCKFILE_INVALID`), as
-0.7.0 refuses a schema 10 lock. When you raise `version` across a schema
-change, run a plain `raeva sync` with the new release and commit `raeva.lock`
-in the same pull request. With `vuln: true`, the scan of that pull request
-still fails with exit 3: the new raeva cannot read the base commit's lock as
-its baseline.
+Set `version` to the exact Raeva release your developers use (0.5.0 or
+newer). A frozen check exits 3 when it cannot read the project's lock
+schema. It leaves the file untouched.
+
+**Upgrading from 0.7.0 to 0.8.0?** Run `raeva sync` with 0.8.0, review
+the schema 12 lock and commit it with the new CI version. Ranges and
+SNAPSHOTs can move. The pull request can still use the schema 11 lock
+from its base branch for `lock diff`, `lock check-versions --base` and
+`vuln --baseline`. The `OLDER_LOCK_BASELINE` warning explains what that
+older lock recorded.
 
 ## Recipes
 
@@ -113,7 +114,7 @@ Add them one at a time, after the check works.
 | `examples/ci.yml` | A report-only check next to an unchanged Maven build. |
 | `examples/vuln.yml` | Scans the lock. Pull requests fail on new findings at `high` or above; a weekly run and pushes to main check all findings. |
 | `examples/drift.yml` | For SNAPSHOT or version range dependencies only: a scheduled job that resolves again and fails when the result differs from the committed lock. |
-| `examples/relock.yml` | Writes `raeva.lock` again on Dependabot pull requests and pushes it to the PR branch. |
+| `examples/relock.yml` | Writes `raeva.lock` again on Dependabot pull requests, or on same-repository hosted Renovate pull requests after an explicit opt-in, and pushes it to the PR branch. |
 | `examples/private.yml` | A public repository whose build reads a private Maven repository, with a credential-free job for fork pull requests. |
 | `examples/enforce.yml` | Builds offline from the locked artifacts only, with Maven Trusted Checksums from `raeva export-checksums`, for a dependency graph without version ranges or SNAPSHOTs, transitive ones included. |
 | `examples/renovate-self-hosted.json` | `postUpgradeTasks` for a self-hosted Renovate, with the Maven updates in one group. |
@@ -159,12 +160,20 @@ that `raeva sync` would write, with the command that fixes it. raeva writes
 it in the working directory, and the step puts the committed lock back: the
 check still fails, and later steps see the committed lock.
 
+Starting with setup-raeva 1.0.7 and Raeva 0.8+, the action passes
+`--no-build` when proposing or writing a lock. If your project sets
+`[plugins] record`, Raeva refuses before starting Maven or the wrapper.
+A refused proposal fails even a report-only check. Refresh the lock on
+a trusted build runner. Older CLI versions still run plain `raeva sync`,
+which can start Maven.
+
 There are three ways to get the lock commit:
 
 - **Tier 1: `examples/relock.yml` with an App token or a fine-grained
   token.** The workflow writes the lock and pushes it as a second commit,
   `Update raeva.lock [dependabot skip]`, and CI runs on it at once. This is
-  the only unattended setup, for Dependabot and, as below, hosted Renovate.
+  the only unattended setup, for Dependabot and (when explicitly enabled)
+  hosted Renovate.
   Create a GitHub App with Contents read and write, install it on the
   repository, and store its client ID as the variable `RELOCK_APP_CLIENT_ID`
   and its private key as the secret `RELOCK_APP_PRIVATE_KEY`. A fine-grained
@@ -176,7 +185,7 @@ There are three ways to get the lock commit:
   arrives by itself. GitHub creates the runs of a commit pushed with
   `GITHUB_TOKEN` but does not start them: they wait as `action_required` until
   someone with write access clicks "Approve and run". That happens once per
-  relock, and again after each Dependabot rebase. Approve only the runs of
+  relock, and again after each dependency-bot rebase. Approve only the runs of
   the branch's latest commit: an approved Relock run of an older commit
   cancels the running one, as both are in one concurrency group.
 - **Tier 3: no relock workflow.** A maintainer checks out the branch, runs
@@ -186,19 +195,27 @@ There are three ways to get the lock commit:
 branch conflicts after another pull request merged, Dependabot rebases its own
 commit, drops the lock commit, and the workflow writes the lock again.
 
-Hosted Renovate (the Mend app) stops rebasing a branch that has another
-author's commit. With the lock commit's author in its `gitIgnoredAuthors`
-setting, `["41898282+github-actions[bot]@users.noreply.github.com"]`, it keeps
-rebasing: after a conflict it rebases its own commit, drops the lock commit,
-and the workflow writes the lock again. `relock.yml` runs only for
-Dependabot; to relock Renovate's pull requests too, set `gitIgnoredAuthors`
-and accept `renovate[bot]` in the relock job's `if:`. A self-hosted Renovate
-writes the lock itself with `postUpgradeTasks`, as in
-`examples/renovate-self-hosted.json`; its admin installs raeva on the Renovate
-host and allows the command in the global `allowedCommands`, such as
-`["^raeva sync$"]`. For a project whose profiles activate by JDK, list the
-JDKs in `[lock] jdks`, or give the host the JDK the check runs on as its
-`java` on `PATH`.
+The example runs for Dependabot by default. To relock pull requests from
+hosted Renovate (the Mend app) in the same repository, set the repository
+Actions variable `RAEVA_RELOCK_RENOVATE` to `true`. Add the lock commit's
+author to Renovate's configuration so it can still rebase the branch.
+
+```json
+{
+  "gitIgnoredAuthors": ["41898282+github-actions[bot]@users.noreply.github.com"]
+}
+```
+
+After a rebase, the workflow regenerates the lock. It skips forks, human
+pull requests and pushes by anyone other than the bot that opened the PR.
+
+For self-hosted Renovate, install Raeva 0.8.0 on the runner and use
+`examples/renovate-self-hosted.json`. Add `["^raeva sync --no-build$"]`
+to the admin's global `allowedCommands`. This refreshes the lock once
+per branch without launching Maven. It can download dependencies.
+If your project sets `[plugins] record`, regenerate its lock in a trusted
+build job instead. For JDK-dependent profiles, set `[lock] jdks` or give
+the runner the same JDK as the check.
 
 The relock workflow never pushes to main or uses `pull_request_target`.
 
@@ -348,7 +365,7 @@ musl archive, which runs on any Linux; the glibc one needs glibc 2.34 or
 newer. Take the SHA-256 from the release's `sha256.sum`:
 
 ```sh
-curl -fsSL https://github.com/raeva-io/raeva/releases/download/v0.7.0/sha256.sum \
+curl -fsSL https://github.com/raeva-io/raeva/releases/download/v0.8.0/sha256.sum \
   | grep raeva-x86_64-unknown-linux-musl.tar.gz
 ```
 
@@ -403,10 +420,10 @@ installed: `gh attestation verify raeva-x86_64-unknown-linux-musl.tar.gz
    skipped with one notice. It is also skipped when the token may not use
    code scanning, except in a `pull_request` run: code scanning takes those
    uploads from a read-only token.
-9. With `relock: true`, runs `raeva sync` for every platform the lock
-   records, also from a conflicted lock. JDK suffixes stay in the lock; keep
-   `[lock] jdks` in `raeva.toml` for a JDK matrix. The action never commits
-   or pushes; see `examples/relock.yml`.
+9. With `relock: true`, runs `raeva sync` (with `--no-build` on Raeva 0.8+)
+   for every platform the lock records, also from a conflicted lock. JDK
+   suffixes stay in the lock; keep `[lock] jdks` in `raeva.toml` for a JDK
+   matrix. The action never commits or pushes; see `examples/relock.yml`.
 
 The action has no option to skip verification, and it never runs an installer
 script. The cargo-dist PowerShell installer does not check checksums, and the
@@ -416,7 +433,7 @@ shell installer skips the check when `sha256sum` is missing.
 
 | Input | Default | Description |
 | --- | --- | --- |
-| `version` | required | An exact version such as `0.7.0`, or `latest`. |
+| `version` | required | An exact version such as `0.8.0`, or `latest`. |
 | `verify` | `attestation` | `attestation` checks the SHA-256 and the build attestation. `sha256` checks the SHA-256 only, for runners without `gh`. |
 | `token` | `github.token` | Read token for the attestation, a private release download, and the base commit's lock. |
 | `cache` | `true` | Restore the artifact store and metadata cache; pushes to the default branch also save them. |
@@ -428,7 +445,7 @@ shell installer skips the check when `sha256sum` is missing.
 | `profiles` | empty | Maven profile ids, comma separated (`ci,!slow`), passed as `-P`. Only profiles that change resolution. |
 | `properties` | empty | Maven user properties, one `name=value` per line, each passed as `-D`. Only properties that change resolution; see "Options that change resolution". |
 | `lock-diff` | `true` | With `check`, write the pull request's lock diff to the job summary and an artifact. `only` writes the diff and skips `check` and `vuln`. Linux and macOS; `only` fails on Windows. |
-| `relock` | `false` | Run `raeva sync` for every recorded platform. Linux and macOS only. |
+| `relock` | `false` | Run `raeva sync` (with `--no-build` on Raeva 0.8+) for every recorded platform. Linux and macOS only. |
 | `vuln` | `false` | Run `raeva vuln --format sarif`. |
 | `vuln-fail-on` | `high` | `any`, `low`, `medium`, `high`, `critical`, or `never`, which reports findings without failing the job. |
 | `vex` | empty | OpenVEX files, one path per line relative to the workspace, passed as `--vex`. Suppressed results stay in the SARIF log but are not counted as findings. |
@@ -510,8 +527,8 @@ starts from an empty cache.
 - Text from raeva quotes POM and repository data, so the summary puts it in a
   fence it cannot close, and escapes Markdown in the findings table.
 - The proposed lock for report-only checks and bot pull requests comes from a
-  `raeva sync` in the working directory. The step puts the committed lock
-  back before it ends.
+  `raeva sync` in the working directory (`--no-build` on Raeva 0.8+). The
+  step puts the committed lock back before it ends.
 - In `examples/relock.yml`, the push job gives git its token through the
   environment, not the command line, and only for the push. It writes only
   the bytes of each lock, so an artifact cannot change a file's mode, and

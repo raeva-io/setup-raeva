@@ -1,5 +1,6 @@
 # .github/workflows/raeva-relock.yml: write raeva.lock again on Dependabot
-# pull requests that change a POM, and push it to the PR branch.
+# pull requests (and optionally same-repository Renovate pull requests) that
+# change a POM, then push it to the PR branch.
 #
 # Pick a tier (see "Bot pull requests" in the README):
 # - Tier 1: this workflow with a GitHub App token or a fine-grained personal
@@ -12,9 +13,12 @@
 # - Tier 3: no workflow. A maintainer runs `raeva sync` on the branch. The
 #   failed check's job summary shows the lock it would write.
 #
-# This workflow relocks only Dependabot's pull requests. For hosted Renovate
-# too, accept renovate[bot] in the relock job's if: and set Renovate's
-# gitIgnoredAuthors (README, "Bot pull requests").
+# This workflow relocks Dependabot's pull requests by default. To opt in to
+# same-repository hosted Renovate pull requests, set the repository Actions
+# variable RAEVA_RELOCK_RENOVATE to "true" and set Renovate's
+# gitIgnoredAuthors (README, "Bot pull requests"). Forks and human pull
+# requests remain read-only: the same-repository and bot checks below still
+# have to pass.
 #
 # Dependabot updates the setup-raeva uses: line but not its version input.
 # Raise version by hand, or with the Renovate regex manager in the README
@@ -49,16 +53,18 @@ concurrency:
 
 jobs:
   relock:
-    # Only Dependabot's own push to its own branch in this repository. A fork
-    # PR, a PR opened by a person, and a push by anyone else to a bot branch
-    # are all skipped. The paths filter sees the whole pull request, so the
-    # lock commit starts this workflow again; this condition skips it.
-    # For hosted Renovate too, accept renovate[bot] here and set its
-    # gitIgnoredAuthors (README, "Bot pull requests").
+    # Only a dependency bot's own push to its own branch in this repository.
+    # A fork PR, a PR opened by a person, and a push by anyone else to a bot
+    # branch are all skipped. The paths filter sees the whole pull request,
+    # so the lock commit starts this workflow again; this condition skips it.
+    # Renovate is opt-in through the repository variable above.
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
       github.event.pull_request.user.login == github.actor &&
-      github.actor == 'dependabot[bot]'
+      (
+        github.actor == 'dependabot[bot]' ||
+        (github.actor == 'renovate[bot]' && vars.RAEVA_RELOCK_RENOVATE == 'true')
+      )
     strategy:
       matrix:
         # The roots of ROOTS, in the same order.
@@ -79,7 +85,7 @@ jobs:
       # Dependabot secrets, as in private.yml (README, "Bot pull requests").
       - uses: raeva-io/setup-raeva@afdd31652c05831b5a105ce8f8ee3d8597e92a94 # v1.0.6
         with:
-          version: 0.7.0
+          version: 0.8.0
           relock: true
           working-directory: ${{ matrix.root }}
       - id: diff

@@ -237,7 +237,13 @@ function Invoke-Proposed {
     Copy-Item -LiteralPath $lock -Destination (Join-Path $runDir 'committed.lock')
     $script:committed = Join-Path $runDir 'committed.lock'
     $platforms = if ($env:INPUT_PLATFORMS) { $env:INPUT_PLATFORMS } else { Get-LockPlatforms $committed }
-    $arguments = @('-q', '-C', $workdir, 'sync') + $maven
+    $arguments = @('-q', '-C', $workdir, 'sync')
+    if ($env:RAEVA_VERSION -match '^(?<major>\d+)\.(?<minor>\d+)\.') {
+        $major = [int]$Matches.major
+        $minor = [int]$Matches.minor
+        if ($major -gt 0 -or $minor -ge 8) { $arguments += '--no-build' }
+    }
+    $arguments += $maven
     if ($platforms) { $arguments += @('--platforms', $platforms) }
     $syncOut = Join-Path $runDir 'proposed.out'
     $syncErr = Join-Path $runDir 'proposed.err'

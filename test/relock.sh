@@ -40,6 +40,7 @@ step push "Commit and push the lock" > "$t/push.sh"
 # shellcheck disable=SC2016
 python3 -I -c '
 import sys, yaml
+from pathlib import Path
 jobs = yaml.safe_load(open(sys.argv[1]))["jobs"]
 up = [s for s in jobs["relock"]["steps"] if "upload-artifact" in s.get("uses", "")]
 assert len(up) == 1 and "if" not in up[0]
@@ -51,6 +52,14 @@ import json
 wf = yaml.safe_load(open(sys.argv[1]))
 assert json.loads(wf["env"]["ROOTS"]) == jobs["relock"]["strategy"]["matrix"]["root"]
 assert "ROOTS" not in jobs["push"].get("env", {})
+condition = jobs["relock"]["if"]
+assert "github.event.pull_request.head.repo.full_name == github.repository" in condition
+assert "github.event.pull_request.user.login == github.actor" in condition
+q = chr(39)
+assert f"github.actor == {q}dependabot[bot]{q}" in condition
+assert f"github.actor == {q}renovate[bot]{q}" in condition
+assert f"vars.RAEVA_RELOCK_RENOVATE == {q}true{q}" in condition
+assert "pull_request_target" not in Path(sys.argv[1]).read_text()
 found = next(s for s in jobs["push"]["steps"] if s.get("id") == "found")
 assert found["env"]["GH_TOKEN"] == "${{ github.token }}"
 assert found["env"]["GH_REPO"] == "${{ github.repository }}"

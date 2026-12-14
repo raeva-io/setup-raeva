@@ -236,7 +236,8 @@ from pathlib import Path
 root = Path(sys.argv[1])
 files = [root / 'README.md', root / 'action.yml', *sorted((root / 'examples').glob('*.yml'))]
 readme = (root / 'README.md').read_text()
-manager = json.loads(readme.split('```json\n')[1].split('```')[0])['customManagers'][0]
+examples = [json.loads(block) for block in re.findall(r'```json\n(.*?)\n```', readme, re.S)]
+manager, = [manager for config in examples for manager in config.get('customManagers', [])]
 version = re.compile(manager['matchStrings'][0].replace('(?<', '(?P<'))
 errors, own = [], set()
 for f in files:
@@ -249,7 +250,7 @@ for f in files:
         elif not re.fullmatch(r'[0-9a-f]{40} # v\d+(\.\d+)*', ref):
             errors.append(f'{f.name}: {name}@{ref} is not pinned by SHA')
     found = [m['currentValue'] for m in version.finditer(text)]
-    if found != ['0.7.0'] * steps:
+    if found != ['0.8.0'] * steps:
         errors.append(f'{f.name}: the Renovate manager finds {found} in {steps} steps')
 if len(own) != 1 or not re.fullmatch(r'v\d+\.\d+\.\d+|(?!0{40})[0-9a-f]{40} # v\d+\.\d+\.\d+', next(iter(own))):
     errors.append(f'setup-raeva refs: {sorted(own)}')
@@ -269,6 +270,17 @@ done
 run env PATH="$t/bin:$t/nojq" INPUT_CHECK=true bash "$here/scripts/check.sh" scan
 expect "bash: a scan without jq fails" 2 $?
 has "$t/log" 'the check needs jq' && [[ ! -s "$t/args" ]] && ok "bash: says jq is missing and runs nothing" || bad "bash: missing jq"
+
+for version in 0.7.0 0.8.0 0.10.1 1.0.0; do
+  run env RAEVA_VERSION="$version" bash "$here/scripts/check.sh" relock
+  expect "bash: relock with $version succeeds" 0 $?
+  if [[ "$version" == 0.7.0 ]]; then
+    ! has "$t/args" '--no-build' && ok "bash: legacy relock" || bad "bash: --no-build on 0.7"
+  else
+    has "$t/args" '--no-build' && ok "bash: $version refuses recording" || bad "bash: $version missing --no-build"
+  fi
+  cp "$t/original.lock" "$t/project/raeva.lock"
+done
 
 variants=(bash)
 [[ -z "${PWSH:-}" ]] || variants+=(pwsh)
@@ -297,6 +309,20 @@ for tag in "${variants[@]}"; do
   has "$t/summary" "$fix" && has "$t/summary" 'Replace each `<value>`' && ! has "$t/summary" 'Proposed raeva.lock' \
     && ! has "$t/summary" private-test-value && ok "$tag: the summary names the fix command without a proposed lock" \
     || bad "$tag: blocking summary fix command"
+  run env RAEVA_VERSION=0.8.0 INPUT_CHECK=true INPUT_CHECK_MODE=report-only "${check[@]}" scan
+  expect "$tag: 0.8 proposed sync succeeds" 0 $?
+  [[ "$(tr '\n' '|' < "$t/args")" == *"|sync|--no-build|"* ]] \
+    && [[ "$(output fix-command)" == *' sync'* && "$(output fix-command)" != *'--no-build'* ]] \
+    && ok "$tag: 0.8 proposed sync refuses build recording and keeps the trusted fix command" \
+    || bad "$tag: 0.8 proposed sync flag ($(tr '\n' '|' < "$t/args"))"
+  run env RAEVA_VERSION=0.8.0 INPUT_CHECK=true INPUT_CHECK_MODE=report-only SYNC_CODE=2 "${check[@]}" scan
+  expect "$tag: report-only preserves a refused proposed sync" 2 $?
+  cmp -s "$t/project/raeva.lock" "$t/original.lock" \
+    && ok "$tag: refusal leaves the committed lock intact" || bad "$tag: refused sync changed the lock"
+  run env RAEVA_VERSION=0.7.0 INPUT_CHECK=true INPUT_CHECK_MODE=report-only "${check[@]}" scan
+  expect "$tag: pre-0.8 proposed sync succeeds" 0 $?
+  [[ "$(tr '\n' '|' < "$t/args")" != *"|sync|--no-build|"* ]] \
+    && ok "$tag: pre-0.8 keeps legacy plain sync" || bad "$tag: pre-0.8 unexpectedly uses --no-build"
   cmp -s "$t/project/raeva.lock" "$t/original.lock" && ok "$tag: committed lock stays unchanged" || bad "$tag: committed lock changed"
   [[ -z "$(find "$t/temp" -name committed.lock -print)" ]] && ok "$tag: puts the committed lock back" || bad "$tag: committed lock copy remains"
   for code in 3 4; do

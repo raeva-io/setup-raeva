@@ -48,6 +48,14 @@ while IFS= read -r line; do
   [[ -z "$line" ]] || maven+=("--define=$line")
 done <<< "${INPUT_PROPERTIES:-}"
 
+# Keep the legacy command for versions that predate --no-build.
+sync_args=(sync)
+if [[ "${RAEVA_VERSION:-}" =~ ^([0-9]+)\.([0-9]+)\. ]] &&
+    (( 10#${BASH_REMATCH[1]} > 0 || 10#${BASH_REMATCH[2]} >= 8 )); then
+  sync_args+=(--no-build)
+fi
+sync_args+=(${maven[@]+"${maven[@]}"})
+
 # raeva's output quotes POM and repository data, so the runner reads no
 # workflow commands in it: they are off until a marker it cannot guess.
 raw() { # <command...>: runs it, stderr included, and keeps its exit code
@@ -251,7 +259,7 @@ proposed() {
   committed="$run/committed.lock"
   trap restore_lock EXIT
   [[ -n "$platforms" ]] || platforms=$(lock_platforms "$committed")
-  local args=(-q -C "$workdir" sync ${maven[@]+"${maven[@]}"})
+  local args=(-q -C "$workdir" "${sync_args[@]}")
   [[ -z "$platforms" ]] || args+=(--platforms "$platforms")
   echo "::group::raeva sync, for the proposed lock"
   raw "$raeva" "${args[@]}" || code=$?
@@ -644,7 +652,7 @@ relock() {
       [[ -n "$platforms" ]] || echo "::warning title=setup-raeva::raeva.lock names no platform, so only this runner's is locked; set the platforms input to keep others"
     fi
   fi
-  local args=(-C "$workdir" sync ${maven[@]+"${maven[@]}"})
+  local args=(-C "$workdir" "${sync_args[@]}")
   [[ -z "$platforms" ]] || args+=(--platforms "$platforms")
   echo "raeva sync"
   raw "$raeva" "${args[@]}"

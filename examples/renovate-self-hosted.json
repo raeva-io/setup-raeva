@@ -3,7 +3,7 @@
   "extends": ["config:recommended"],
   "packageRules": [{ "matchManagers": ["maven"], "groupName": "maven" }],
   "postUpgradeTasks": {
-    "commands": ["raeva sync"],
+    "commands": ["raeva sync --no-build"],
     "fileFilters": ["raeva.lock"],
     "executionMode": "branch"
   }

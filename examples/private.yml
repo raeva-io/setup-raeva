@@ -46,7 +46,7 @@ jobs:
           settings-path: ${{ runner.temp }}
       - uses: raeva-io/setup-raeva@528e2dbbc0ec636500bcd914619b2eea98a70108 # v1.0.7
         with:
-          version: 0.8.0
+          version: 0.8.1
           check: true
           cache: false
           settings: ${{ runner.temp }}/settings.xml
@@ -61,6 +61,6 @@ jobs:
           persist-credentials: false
       - uses: raeva-io/setup-raeva@528e2dbbc0ec636500bcd914619b2eea98a70108 # v1.0.7
         with:
-          version: 0.8.0
+          version: 0.8.1
           cache: false
           lock-diff: only

@@ -1,12 +1,11 @@
 # .gitlab-ci.yml: check raeva.lock next to an unchanged Maven build.
 #
-# RAEVA_SHA256 is the SHA-256 that the release's sha256.sum gives for
-# RAEVA_ARCHIVE (see "Other CI systems" in the setup-raeva README). Pinning it here means
-# a replaced release asset fails the job. Add .raeva/ to .gitignore.
+# This example uses an x86_64 Linux runner. If you change the version or
+# architecture, update the archive and SHA-256 together. Add .raeva/ to .gitignore.
 variables:
-  RAEVA_VERSION: "0.8.0"
+  RAEVA_VERSION: "0.8.1"
   RAEVA_ARCHIVE: "raeva-x86_64-unknown-linux-musl.tar.gz"
-  RAEVA_SHA256: "<sha256 from sha256.sum>"
+  RAEVA_SHA256: "e1700dd433c2f79d514ab6079d666a9c534322aaeac666734d16bdd07bcc7443"
   # GitLab caches only paths inside the project directory.
   RAEVA_HOME: "$CI_PROJECT_DIR/.raeva"
   RAEVA_CACHE_POLICY: pull
@@ -26,7 +25,7 @@ variables:
     - mkdir -p .raeva/bin
     - curl --proto '=https' --tlsv1.2 -fsSL -o .raeva/raeva.tar.gz "https://github.com/raeva-io/raeva/releases/download/v${RAEVA_VERSION}/${RAEVA_ARCHIVE}"
     - echo "${RAEVA_SHA256}  .raeva/raeva.tar.gz" | sha256sum -c -
-    - tar -xzf .raeva/raeva.tar.gz -C .raeva/bin --strip-components=1 --wildcards '*/raeva'
+    - tar -xzf .raeva/raeva.tar.gz -C .raeva/bin --strip-components=1 "${RAEVA_ARCHIVE%.tar.gz}/raeva"
     - export PATH="$CI_PROJECT_DIR/.raeva/bin:$PATH"
     - raeva --version
 

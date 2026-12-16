@@ -1,20 +1,15 @@
 // Jenkinsfile: check raeva.lock, then run the unchanged Maven build.
 //
-// RAEVA_SHA256 is the SHA-256 that the release's sha256.sum gives for
-// RAEVA_ARCHIVE (see "Other CI systems" in the setup-raeva README). Pinning
-// it here means a replaced release asset fails the build. The agent needs
-// curl, tar, sha256sum, and a JDK listed in [lock] jdks, or the JDK the lock
-// was written with, as JAVA_HOME. raeva and its store stay in
-// $WORKSPACE_TMP, outside the checkout that build checks such as Apache RAT
-// scan, one store per raeva version, since an older raeva can refuse a store
-// that a newer one upgraded; delete the directory of a version no longer
-// used.
+// Use an x86_64 Linux agent with mvn, curl, tar and sha256sum. Set JAVA_HOME
+// to the JDK used for the lock or one listed in [lock] jdks. For a different
+// release or architecture, update the version, archive and SHA-256 together.
+// Keep the store outside the checkout for builds that run Apache RAT.
 pipeline {
   agent any
   environment {
-    RAEVA_VERSION = '0.8.0'
+    RAEVA_VERSION = '0.8.1'
     RAEVA_ARCHIVE = 'raeva-x86_64-unknown-linux-musl.tar.gz'
-    RAEVA_SHA256 = '<sha256 from sha256.sum>'
+    RAEVA_SHA256 = 'e1700dd433c2f79d514ab6079d666a9c534322aaeac666734d16bdd07bcc7443'
   }
   stages {
     stage('raeva.lock') {
@@ -22,13 +17,13 @@ pipeline {
         // Single quotes: the shell, not Groovy, expands the variables.
         sh '''
           set -eu
-          dir="$WORKSPACE_TMP/raeva"
+          dir="${WORKSPACE_TMP:-$WORKSPACE@tmp}/raeva"
           export RAEVA_HOME="$dir/home-$RAEVA_VERSION"
           mkdir -p "$dir/bin"
           curl --proto '=https' --tlsv1.2 -fsSL -o "$dir/raeva.tar.gz" \
             "https://github.com/raeva-io/raeva/releases/download/v${RAEVA_VERSION}/${RAEVA_ARCHIVE}"
           echo "${RAEVA_SHA256}  $dir/raeva.tar.gz" | sha256sum -c -
-          tar -xzf "$dir/raeva.tar.gz" -C "$dir/bin" --strip-components=1 --wildcards '*/raeva'
+          tar -xzf "$dir/raeva.tar.gz" -C "$dir/bin" --strip-components=1 "${RAEVA_ARCHIVE%.tar.gz}/raeva"
           "$dir/bin/raeva" --version
           "$dir/bin/raeva" sync --frozen
         '''

@@ -587,7 +587,7 @@ for i in "${!check_variants[@]}"; do
   cp "$prdir/raeva.lock" "$scratch/pr-before.lock"
   : > "$scratch/proposed-args-$tag"
   # shellcheck disable=SC2086
-  run_env "$tag-proposed" env -C "$scratch" PATH="$fake_path" STUB_CURL_STATUS=404 RAEVA_VERSION=0.8.0 RAEVA_BIN="$stub" STUB_ARGS="$scratch/proposed-args-$tag" \
+  run_env "$tag-proposed" env -C "$scratch" PATH="$fake_path" STUB_CURL_STATUS=404 RAEVA_VERSION=0.8.1 RAEVA_BIN="$stub" STUB_ARGS="$scratch/proposed-args-$tag" \
     GITHUB_EVENT_NAME=pull_request GITHUB_EVENT_PATH="$scratch/event-bot.json" GITHUB_REPOSITORY=o/r INPUT_LOCK_DIFF=false \
     INPUT_CHECK=true INPUT_PROFILES=ci INPUT_SETTINGS=ci.xml INPUT_PROPERTIES="who=O'Brien" INPUT_WORKING_DIRECTORY=pr-project $chk scan
   expect "$tag: a stale bot lock still fails the check" 7 $?
@@ -645,7 +645,7 @@ has "$scratch/run-relock-long/summary" "49800 more lines" && ok "bash: long lock
 
 # A relock passes the Maven options to raeva sync.
 printf 'schema_version = 7\n[[platforms]]\ntargets = ["linux-x86_64"]\n' > "$relock_dir/raeva.lock"
-run_env relock-maven env RAEVA_VERSION=0.8.0 RAEVA_BIN="$stub" STUB_ARGS="$scratch/relock-args" INPUT_WORKING_DIRECTORY="$relock_dir" \
+run_env relock-maven env RAEVA_VERSION=0.8.1 RAEVA_BIN="$stub" STUB_ARGS="$scratch/relock-args" INPUT_WORKING_DIRECTORY="$relock_dir" \
   INPUT_PROFILES=ci INPUT_PROPERTIES=a=1 bash "$here/scripts/check.sh" relock
 [[ "$(tr '\n' '|' < "$scratch/relock-args")" == *"|sync|--no-build|--activate-profiles=ci|--define=a=1|--platforms|linux-x86_64|"* ]] \
   && ok "bash: Maven options reach the relock" || bad "bash: Maven options reach the relock ($(tr '\n' '|' < "$scratch/relock-args"))"

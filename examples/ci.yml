@@ -47,6 +47,6 @@ jobs:
       # check errors fail.
       - uses: raeva-io/setup-raeva@528e2dbbc0ec636500bcd914619b2eea98a70108 # v1.0.7
         with:
-          version: 0.8.0
+          version: 0.8.1
           check: true
           check-mode: report-only

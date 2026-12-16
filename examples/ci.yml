@@ -45,7 +45,7 @@ jobs:
       # job summary, since GitHub folds raeva.lock in the pull request.
       # Remove check-mode when you want lock changes to fail the job. Other
       # check errors fail.
-      - uses: raeva-io/setup-raeva@528e2dbbc0ec636500bcd914619b2eea98a70108 # v1.0.7
+      - uses: raeva-io/setup-raeva@ba5d40f131c335c62852dcf7ccdd080aa31d00e9 # v1.0.8
         with:
           version: 0.8.1
           check: true

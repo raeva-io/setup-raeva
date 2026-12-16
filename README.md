@@ -66,7 +66,7 @@ jobs:
         with:
           distribution: temurin
           java-version: "21" # a JDK listed in [lock] jdks, or the JDK the lock was written with
-      - uses: raeva-io/setup-raeva@528e2dbbc0ec636500bcd914619b2eea98a70108 # v1.0.7
+      - uses: raeva-io/setup-raeva@ba5d40f131c335c62852dcf7ccdd080aa31d00e9 # v1.0.8
         with:
           version: 0.8.1
           check: true
@@ -92,7 +92,7 @@ commits before you make a blocking check required (see "Bot pull
 requests").
 
 The examples pin this action by commit SHA. Its releases are immutable, so
-`@v1.0.7` names the same commit. Dependabot and Renovate update either form.
+`@v1.0.8` names the same commit. Dependabot and Renovate update either form.
 
 Set `version` to the exact Raeva release your developers use (0.5.0 or
 newer). A frozen check exits 3 when it cannot read the project's lock

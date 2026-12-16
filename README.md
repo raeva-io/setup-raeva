@@ -68,7 +68,7 @@ jobs:
           java-version: "21" # a JDK listed in [lock] jdks, or the JDK the lock was written with
       - uses: raeva-io/setup-raeva@528e2dbbc0ec636500bcd914619b2eea98a70108 # v1.0.7
         with:
-          version: 0.8.0
+          version: 0.8.1
           check: true
           check-mode: report-only
 ```
@@ -98,12 +98,14 @@ Set `version` to the exact Raeva release your developers use (0.5.0 or
 newer). A frozen check exits 3 when it cannot read the project's lock
 schema. It leaves the file untouched.
 
-**Upgrading from 0.7.0 to 0.8.0?** Run `raeva sync` with 0.8.0, review
-the schema 12 lock and commit it with the new CI version. Ranges and
-SNAPSHOTs can move. The pull request can still use the schema 11 lock
-from its base branch for `lock diff`, `lock check-versions --base` and
-`vuln --baseline`. The `OLDER_LOCK_BASELINE` warning explains what that
-older lock recorded.
+**Upgrading from 0.8.0?** Keep your lock. Both versions use schema 12.
+You can update the CLI and the action independently.
+
+**Upgrading from 0.7?** Run `raeva sync` with 0.8.1, review the new lock
+and commit it with the CI version change. Ranges and SNAPSHOTs can move.
+The pull request can still use its base branch's schema 11 lock for
+`lock diff`, `lock check-versions --base` and `vuln --baseline`.
+The `OLDER_LOCK_BASELINE` warning explains what that older lock recorded.
 
 ## Recipes
 
@@ -209,7 +211,7 @@ author to Renovate's configuration so it can still rebase the branch.
 After a rebase, the workflow regenerates the lock. It skips forks, human
 pull requests and pushes by anyone other than the bot that opened the PR.
 
-For self-hosted Renovate, install Raeva 0.8.0 on the runner and use
+For self-hosted Renovate, install Raeva 0.8.1 on the runner and use
 `examples/renovate-self-hosted.json`. Add `["^raeva sync --no-build$"]`
 to the admin's global `allowedCommands`. This refreshes the lock once
 per branch without launching Maven. It can download dependencies.
@@ -362,12 +364,13 @@ flags in the Maven step.
 
 `examples/gitlab-ci.yml` and `examples/Jenkinsfile` download the release
 archive, check it against a SHA-256 pinned in the file, and run
-`raeva sync --frozen` before an unchanged Maven build. They take the static
-musl archive, which runs on any Linux; the glibc one needs glibc 2.34 or
-newer. Take the SHA-256 from the release's `sha256.sum`:
+`raeva sync --frozen` before an unchanged Maven build. Both examples
+pin the x86_64 Linux musl archive and its SHA-256. When you change the
+version or architecture, update the archive name and digest together.
+To find the digest for the example archive, run
 
 ```sh
-curl -fsSL https://github.com/raeva-io/raeva/releases/download/v0.8.0/sha256.sum \
+curl -fsSL https://github.com/raeva-io/raeva/releases/download/v0.8.1/sha256.sum \
   | grep raeva-x86_64-unknown-linux-musl.tar.gz
 ```
 
@@ -435,7 +438,7 @@ shell installer skips the check when `sha256sum` is missing.
 
 | Input | Default | Description |
 | --- | --- | --- |
-| `version` | required | An exact version such as `0.8.0`, or `latest`. |
+| `version` | required | An exact version such as `0.8.1`, or `latest`. |
 | `verify` | `attestation` | `attestation` checks the SHA-256 and the build attestation. `sha256` checks the SHA-256 only, for runners without `gh`. |
 | `token` | `github.token` | Read token for the attestation, a private release download, and the base commit's lock. |
 | `cache` | `true` | Restore the artifact store and metadata cache; pushes to the default branch also save them. |

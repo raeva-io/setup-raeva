@@ -1,10 +1,10 @@
 # setup-raeva
 
-`raeva-io/setup-raeva` installs a pinned [raeva](https://github.com/raeva-io/raeva)
-release on a GitHub Actions runner and checks the download before it runs. It
-can also cache the raeva artifact store, check that `raeva.lock` is current,
-show what a pull request changes in the lock, and scan the lock for known
-vulnerabilities.
+`raeva-io/setup-raeva` installs a pinned release of
+[raeva](https://github.com/raeva-io/raeva), a lockfile CLI for Maven, on a
+GitHub Actions runner and checks the download before it runs. It can also
+cache the raeva artifact store, check that `raeva.lock` is current, show what a
+pull request changes in the lock, and scan the lock for known vulnerabilities.
 
 ## Quick start
 

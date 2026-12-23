@@ -1,5 +1,5 @@
 name: Set up Raeva
-description: Install a pinned and verified raeva, cache its artifact store, and optionally check raeva.lock and scan it for vulnerabilities.
+description: Install a pinned, verified raeva; check a Maven project's raeva.lock and scan it for vulnerabilities.
 author: raeva-io
 branding:
   icon: lock
